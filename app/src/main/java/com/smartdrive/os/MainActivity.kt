@@ -2,7 +2,6 @@ package com.smartdrive.os
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -176,8 +175,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(10), 0, 0)
         }
-        row2.addView(appTile("04", "MESSAGES", "WhatsApp", Color.rgb(60, 205, 130)) {
-            openApp("com.whatsapp")
+        row2.addView(appTile("04", "TÉLÉPHONE", "Appels mains libres", Color.rgb(60, 205, 130)) {
+            openSettings(Intent(Intent.ACTION_DIAL))
         }, tileParams())
         row2.addView(appTile("05", "BLUETOOTH", "Connexion audio", Color.rgb(90, 150, 255)) {
             openSettings(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
@@ -289,7 +288,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Dites : ouvre Maps, Waze, musique ou WhatsApp")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Dites : ouvre Maps, Waze, musique ou téléphone")
             }
             startActivityForResult(intent, 42)
         } catch (_: Exception) {
@@ -306,7 +305,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         when {
             "waze" in phrase -> openApp("com.waze")
             "spotify" in phrase || "musique" in phrase -> openApp("com.spotify.music")
-            "whatsapp" in phrase || "message" in phrase -> openApp("com.whatsapp")
+            "téléphone" in phrase || "appel" in phrase -> openSettings(Intent(Intent.ACTION_DIAL))
             "maps" in phrase || "navigation" in phrase || "itinéraire" in phrase -> openApp("com.google.android.apps.maps")
             "bluetooth" in phrase -> openSettings(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
             else -> {
