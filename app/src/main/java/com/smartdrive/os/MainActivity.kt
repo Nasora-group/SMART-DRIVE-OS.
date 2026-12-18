@@ -256,7 +256,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { action() }
         }
 
-    private class CarArt : View(this@MainActivity) {
+    private inner class CarArt : View(this@MainActivity) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
