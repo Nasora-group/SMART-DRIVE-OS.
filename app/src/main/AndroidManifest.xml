@@ -6,7 +6,6 @@
         <package android:name="com.google.android.apps.maps"/>
         <package android:name="com.waze"/>
         <package android:name="com.spotify.music"/>
-        <package android:name="com.whatsapp"/>
     </queries>
     <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="SMART DRIVE OS" android:usesCleartextTraffic="true">
         <activity android:name=".MainActivity" android:screenOrientation="landscape" android:exported="true">
