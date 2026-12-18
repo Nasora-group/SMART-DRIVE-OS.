@@ -1,6 +1,12 @@
 package com.smartdrive.os
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
@@ -27,6 +33,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val blue = Color.rgb(0, 190, 255)
     private var tts: TextToSpeech? = null
     private lateinit var status: TextView
+    private lateinit var speedValue: TextView
+    private lateinit var gpsStatus: TextView
+    private var locationManager: LocationManager? = null
+    private var gpsActive = false
+    private val gpsListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            val kmh = if (location.hasSpeed()) (location.speed * 3.6f).toInt() else 0
+            if (::speedValue.isInitialized) speedValue.text = kmh.toString()
+            if (::gpsStatus.isInitialized) gpsStatus.text = if (location.accuracy <= 35f) "GPS • SIGNAL STABLE" else "GPS • PRÉCISION LIMITÉE"
+            if (::status.isInitialized) status.text = "VITESSE GPS ACTUALISÉE"
+        }
+        @Deprecated("API compatible Android 8")
+        override fun onStatusChanged(provider: String?, state: Int, extras: android.os.Bundle?) {}
+        override fun onProviderEnabled(provider: String) { if (::gpsStatus.isInitialized) gpsStatus.text = "GPS • RECHERCHE DU SIGNAL" }
+        override fun onProviderDisabled(provider: String) {
+            if (::speedValue.isInitialized) speedValue.text = "--"
+            if (::gpsStatus.isInitialized) gpsStatus.text = "GPS • DÉSACTIVÉ"
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
