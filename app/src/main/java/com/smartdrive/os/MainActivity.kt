@@ -197,15 +197,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         titleRow.addView(text("RACCOURCIS", 8f, muted, true))
         right.addView(titleRow)
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        data class TileDef(val icon: String, val title: String, val detail: String, val accent: Int)
         val defs = listOf(
-            Triple("⌖", "GOOGLE MAPS", "Navigation GPS", blue),
-            Triple("➤", "WAZE", "Trafic & alertes", Color.rgb(63, 220, 202)),
-            Triple("♫", "MUSIQUE", "Spotify / audio", green),
-            Triple("☎", "TÉLÉPHONE", "Appels mains libres", Color.rgb(93, 205, 155)),
-            Triple("ᛒ", "BLUETOOTH", "Appareils connectés", Color.rgb(118, 171, 255)),
-            Triple("◉", "CONTACTS", "Répertoire", Color.rgb(193, 159, 255)),
-            Triple("✦", "ASSISTANT VOCAL", "Commandes vocales", blue),
-            Triple("⚙", "PARAMÈTRES", "Système Android", muted)
+            TileDef("⌖", "GOOGLE MAPS", "Navigation GPS", blue),
+            TileDef("➤", "WAZE", "Trafic & alertes", Color.rgb(63, 220, 202)),
+            TileDef("♫", "MUSIQUE", "Spotify / audio", green),
+            TileDef("☎", "TÉLÉPHONE", "Appels mains libres", Color.rgb(93, 205, 155)),
+            TileDef("ᛒ", "BLUETOOTH", "Appareils connectés", Color.rgb(118, 171, 255)),
+            TileDef("◉", "CONTACTS", "Répertoire", Color.rgb(193, 159, 255)),
+            TileDef("✦", "ASSISTANT VOCAL", "Commandes vocales", blue),
+            TileDef("⚙", "PARAMÈTRES", "Système Android", muted)
         )
         for (r in 0..3) {
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
