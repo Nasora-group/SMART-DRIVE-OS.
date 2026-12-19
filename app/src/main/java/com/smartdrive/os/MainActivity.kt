@@ -223,7 +223,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                     6 -> ({ listen() })
                     else -> ({ openSettings(Intent(android.provider.Settings.ACTION_SETTINGS)) })
                 }
-                line.addView(tile(d.first, d.second, d.third, d.fourth, click),
+                line.addView(tile(d.icon, d.title, d.detail, d.accent, click),
                     LinearLayout.LayoutParams(0, -1, 1f).apply {
                         if (c == 1) leftMargin = dp(9)
                     })
