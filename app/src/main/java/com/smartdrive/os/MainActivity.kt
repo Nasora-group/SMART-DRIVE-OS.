@@ -106,35 +106,46 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }
 
+    private var appMenuVisible = false
+
     private fun render() {
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(10), dp(20), dp(9))
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(9, 19, 31), bg, Color.rgb(2, 5, 10)))
+                intArrayOf(Color.rgb(20, 13, 48), Color.rgb(8, 12, 31), Color.rgb(3, 7, 18)))
         }
-
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val logo = TextView(this).apply {
-            text = "S"
-            textSize = 25f
+        val sidebar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = panel(Color.rgb(40, 29, 91), Color.rgb(16, 20, 52), 20)
+            setPadding(dp(7), dp(12), dp(7), dp(10))
+        }
+        val mark = text("S", 25f, white, true).apply {
             gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
-            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(75, 225, 255), Color.rgb(0, 116, 208))).apply { cornerRadius = dp(11).toFloat() }
+                intArrayOf(Color.rgb(106, 92, 255), Color.rgb(25, 177, 255))).apply { cornerRadius = dp(13).toFloat() }
         }
-        header.addView(logo, LinearLayout.LayoutParams(dp(42), dp(39)))
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(11), 0, 0, 0)
-        }
-        brand.addView(text("SMART DRIVE OS", 16f, white, true))
-        brand.addView(text("HYUNDAI ELANTRA 2013  •  COCKPIT", 8f, muted, true).apply { setPadding(0, dp(3), 0, 0) })
+        sidebar.addView(mark, LinearLayout.LayoutParams(dp(43), dp(43)))
+        sidebar.addView(sideButton("⌂", "ACCUEIL") { appMenuVisible = false; render() })
+        sidebar.addView(sideButton("▦", "APPS") { appMenuVisible = true; render() })
+        sidebar.addView(sideButton("⌖", "MAPS") { openApp("com.google.android.apps.maps") })
+        sidebar.addView(sideButton("♫", "AUDIO") { openMusic() })
+        sidebar.addView(sideButton("☎", "APPELS") { openDialer() })
+        val fill = View(this)
+        sidebar.addView(fill, LinearLayout.LayoutParams(1, 0, 1f))
+        sidebar.addView(sideButton("⚙", "RÉGLAGES") { openSettings(Intent(android.provider.Settings.ACTION_SETTINGS)) })
+        root.addView(sidebar, LinearLayout.LayoutParams(dp(66), -1).apply { rightMargin = dp(10) })
+
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(text("SMART DRIVE", 17f, white, true))
+        brand.addView(text(if (appMenuVisible) "CENTRE D’APPLICATIONS" else "HYUNDAI ELANTRA  •  COCKPIT", 9f, Color.rgb(190, 183, 255), true).apply { setPadding(0, dp(3), 0, 0) })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(text("●  EN LIGNE", 9f, green, true).apply {
-            background = panel(Color.rgb(13, 47, 42), Color.rgb(8, 25, 25), 20)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+        header.addView(text("● CONNECTÉ", 9f, green, true).apply {
+            background = panel(Color.rgb(20, 64, 62), Color.rgb(9, 31, 39), 18)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
         })
         header.addView(TextClock(this).apply {
             format24Hour = "HH:mm"
@@ -142,121 +153,161 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             textSize = 25f
             setTextColor(white)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setPadding(dp(18), 0, 0, 0)
+            setPadding(dp(16), 0, dp(5), 0)
         })
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
-        root.addView(View(this).apply { setBackgroundColor(Color.rgb(31, 52, 72)) },
-            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(8); bottomMargin = dp(10) })
+        content.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 61, 116)) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(5); bottomMargin = dp(10) })
 
-        val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val drive = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(14), dp(17), dp(12))
-            background = panel(Color.rgb(19, 39, 59), Color.rgb(7, 15, 26), 20)
+        if (appMenuVisible) {
+            renderApps(content)
+        } else {
+            renderCockpit(content)
         }
-        drive.addView(text("VITESSE INSTANTANÉE", 10f, blue, true).apply { letterSpacing = .08f })
-        val speedRow = LinearLayout(this).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
-        speedValue = text("--", 65f, white, true).apply { gravity = Gravity.CENTER }
+        root.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+        setContentView(root)
+    }
+
+    private fun sideButton(symbol: String, caption: String, action: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { action() }
+        addView(text(symbol, 24f, white, true).apply { gravity = Gravity.CENTER })
+        addView(text(caption, 7f, Color.rgb(205, 203, 230), true).apply { gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
+        setPadding(0, dp(11), 0, dp(11))
+    }
+
+    private fun renderCockpit(content: LinearLayout) {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val speedCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = panel(Color.rgb(92, 76, 190), Color.rgb(31, 29, 91), 22)
+        }
+        speedCard.addView(text("VITESSE GPS", 10f, Color.rgb(221, 218, 255), true))
+        val speedRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        speedValue = text("--", 76f, white, true).apply { gravity = Gravity.CENTER }
         speedRow.addView(speedValue)
-        speedRow.addView(text(" km/h", 14f, muted, true).apply { setPadding(dp(7), 0, 0, dp(10)) })
-        drive.addView(speedRow, LinearLayout.LayoutParams(-1, dp(90)))
+        speedRow.addView(text(" km/h", 15f, Color.rgb(224, 220, 255), true).apply { setPadding(dp(5), 0, 0, dp(12)) })
+        speedCard.addView(speedRow, LinearLayout.LayoutParams(-1, dp(112)))
         gpsStatus = text("EN ATTENTE DU GPS", 9f, green, true).apply { gravity = Gravity.CENTER }
-        drive.addView(gpsStatus)
-        drive.addView(View(this).apply { setBackgroundColor(Color.rgb(38, 66, 89)) },
-            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(11); bottomMargin = dp(9) })
+        speedCard.addView(gpsStatus)
+        speedCard.addView(View(this).apply { setBackgroundColor(Color.rgb(135, 121, 220)) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(13); bottomMargin = dp(10) })
         val stats = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val tripCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        tripCol.addView(text("TRAJET", 8f, muted, true))
-        tripValue = text("0.0 km", 16f, white, true).apply { setPadding(0, dp(4), 0, 0) }
+        tripCol.addView(text("TRAJET", 8f, Color.rgb(209, 203, 245), true))
+        tripValue = text("0.0 km", 17f, white, true).apply { setPadding(0, dp(4), 0, 0) }
         tripCol.addView(tripValue)
         val maxCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        maxCol.addView(text("MAX GPS", 8f, muted, true))
-        maxValue = text("0 km/h", 16f, white, true).apply { setPadding(0, dp(4), 0, 0) }
+        maxCol.addView(text("MAX", 8f, Color.rgb(209, 203, 245), true))
+        maxValue = text("0 km/h", 17f, white, true).apply { setPadding(0, dp(4), 0, 0) }
         maxCol.addView(maxValue)
         stats.addView(tripCol, LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(View(this).apply { setBackgroundColor(Color.rgb(39, 59, 77)) },
-            LinearLayout.LayoutParams(dp(1), dp(35)))
         stats.addView(maxCol, LinearLayout.LayoutParams(0, -2, 1f))
-        drive.addView(stats)
-        val compassRow = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(10), 0, 0)
-        }
-        compassRow.addView(text("BOUSSOLE", 8f, muted, true))
-        compassValue = text("  --°  N", 12f, blue, true)
-        compassRow.addView(compassValue)
-        drive.addView(compassRow)
-        val navButton = actionButton("⌖  NAVIGATION GPS", blue) { openApp("com.google.android.apps.maps") }
-        drive.addView(navButton, LinearLayout.LayoutParams(-1, dp(39)).apply { topMargin = dp(10) })
-        body.addView(drive, LinearLayout.LayoutParams(0, -1, 0.92f).apply { rightMargin = dp(12) })
+        speedCard.addView(stats)
+        compassValue = text("BOUSSOLE  --°", 10f, Color.rgb(184, 222, 255), true).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0) }
+        speedCard.addView(compassValue)
+        val nav = actionButton("⌖  LANCER LA NAVIGATION", Color.rgb(95, 190, 255)) { openApp("com.google.android.apps.maps") }
+        speedCard.addView(nav, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(12) })
+        body.addView(speedCard, LinearLayout.LayoutParams(0, -1, 1.0f).apply { rightMargin = dp(10) })
 
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val titleRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        titleRow.addView(text("VOTRE ENVIRONNEMENT DE CONDUITE", 10f, white, true),
-            LinearLayout.LayoutParams(0, dp(22), 1f))
-        titleRow.addView(text("RACCOURCIS", 8f, muted, true))
-        right.addView(titleRow)
-        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        data class TileDef(val icon: String, val title: String, val detail: String, val accent: Int)
-        val defs = listOf(
-            TileDef("⌖", "GOOGLE MAPS", "Navigation GPS", blue),
-            TileDef("➤", "WAZE", "Trafic & alertes", Color.rgb(63, 220, 202)),
-            TileDef("♫", "MUSIQUE", "Spotify / audio", green),
-            TileDef("☎", "TÉLÉPHONE", "Appels mains libres", Color.rgb(93, 205, 155)),
-            TileDef("ᛒ", "BLUETOOTH", "Appareils connectés", Color.rgb(118, 171, 255)),
-            TileDef("◉", "CONTACTS", "Répertoire", Color.rgb(193, 159, 255)),
-            TileDef("✦", "ASSISTANT VOCAL", "Commandes vocales", blue),
-            TileDef("⚙", "PARAMÈTRES", "Système Android", muted)
-        )
-        for (r in 0..3) {
-            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            for (c in 0..1) {
-                val index = r * 2 + c
-                val d = defs[index]
-                val click: () -> Unit = when (index) {
-                    0 -> ({ openApp("com.google.android.apps.maps") })
-                    1 -> ({ openApp("com.waze") })
-                    2 -> ({ openMusic() })
-                    3 -> ({ openDialer() })
-                    4 -> ({ openSettings(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) })
-                    5 -> ({ openContacts() })
-                    6 -> ({ listen() })
-                    else -> ({ openSettings(Intent(android.provider.Settings.ACTION_SETTINGS)) })
-                }
-                line.addView(tile(d.icon, d.title, d.detail, d.accent, click),
-                    LinearLayout.LayoutParams(0, -1, 1f).apply {
-                        if (c == 1) leftMargin = dp(9)
-                    })
-            }
-            grid.addView(line, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-                if (r > 0) topMargin = dp(8)
-            })
+        val clockCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel(Color.rgb(119, 105, 226), Color.rgb(66, 56, 155), 19)
         }
-        right.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(5) })
-        body.addView(right, LinearLayout.LayoutParams(0, -1, 1.55f))
-        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-
+        clockCard.addView(TextClock(this).apply {
+            format24Hour = "HH:mm"; format12Hour = "hh:mm"; textSize = 38f
+            setTextColor(white); gravity = Gravity.CENTER
+        })
+        clockCard.addView(text("BON VOYAGE  •  RESTEZ CONCENTRÉ", 9f, Color.rgb(235, 231, 255), true).apply { gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) })
+        right.addView(clockCard, LinearLayout.LayoutParams(-1, dp(105)))
         val media = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            background = panel(Color.rgb(15, 27, 42), Color.rgb(7, 13, 22), 13)
-            setPadding(dp(13), dp(5), dp(13), dp(5))
+            orientation = LinearLayout.VERTICAL
+            background = panel(Color.rgb(43, 49, 112), Color.rgb(18, 26, 65), 18)
+            setPadding(dp(13), dp(9), dp(13), dp(8))
         }
-        media.addView(text("AUDIO", 9f, muted, true))
-        media.addView(text("  CONTRÔLES MULTIMÉDIAS", 8f, muted).apply { letterSpacing = .04f },
-            LinearLayout.LayoutParams(0, -2, 1f))
-        media.addView(mediaButton("◀◀") { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) })
-        media.addView(mediaButton("▶ / ❚❚") { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) })
-        media.addView(mediaButton("▶▶") { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) })
-        media.addView(mediaButton("−") { volume(false) })
-        media.addView(mediaButton("+") { volume(true) })
-        root.addView(media, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(9) })
+        media.addView(text("♫  LECTEUR MULTIMÉDIA", 10f, Color.rgb(214, 211, 255), true))
+        media.addView(text("Écoutez votre musique", 14f, white, true).apply { setPadding(0, dp(7), 0, dp(6)) })
+        val controls = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        controls.addView(mediaButton("◀◀") { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) })
+        controls.addView(mediaButton("▶ / ❚❚") { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) })
+        controls.addView(mediaButton("▶▶") { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) })
+        media.addView(controls)
+        right.addView(media, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(9) })
+        val quick = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        quick.addView(quickApp("WAZE", "➤", Color.rgb(64, 220, 203)) { openApp("com.waze") })
+        quick.addView(quickApp("MUSIQUE", "♫", green) { openMusic() })
+        quick.addView(quickApp("TÉLÉPHONE", "☎", Color.rgb(111, 205, 255)) { openDialer() })
+        right.addView(quick, LinearLayout.LayoutParams(-1, dp(67)).apply { topMargin = dp(9) })
+        body.addView(right, LinearLayout.LayoutParams(0, -1, 1.0f))
+        content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        val footer = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(3), dp(7), dp(3), 0) }
+        status = text("SMART DRIVE OS  •  PRÊT À ROULER", 8f, green, true)
+        footer.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
+        footer.addView(text("GPS  •  AUDIO  •  BLUETOOTH", 8f, Color.rgb(183, 180, 220), true))
+        content.addView(footer)
+    }
 
-        val foot = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(2), dp(6), dp(2), 0) }
-        status = text("PRÊT À PRENDRE LA ROUTE", 8f, green, true)
-        foot.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-        foot.addView(text("GPS • AUDIO • CONNECTIVITÉ", 8f, muted, true))
-        root.addView(foot)
-        setContentView(root)
+    private fun quickApp(label: String, glyph: String, accent: Int, action: () -> Unit) = TextView(this).apply {
+        text = "$glyph  $label"
+        textSize = 10f
+        gravity = Gravity.CENTER
+        setTextColor(white)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        background = panel(Color.rgb(48, 47, 112), Color.rgb(20, 25, 65), 12)
+        isClickable = true
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = dp(4); rightMargin = dp(4) }
+    }
+
+    private fun renderApps(content: LinearLayout) {
+        content.addView(text("TOUTES VOS APPLICATIONS", 12f, white, true).apply { setPadding(dp(3), dp(2), 0, dp(8)) })
+        val scroll = android.widget.ScrollView(this)
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(intent, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.FRENCH) }
+        val cols = 5
+        apps.chunked(cols).forEach { rowApps ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            rowApps.forEach { info ->
+                val appView = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = panel(Color.rgb(47, 42, 111), Color.rgb(19, 25, 62), 17)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        val launch = packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)
+                        if (launch != null) startActivity(launch) else info("Application indisponible.")
+                    }
+                }
+                val icon = android.widget.ImageView(this).apply {
+                    setImageDrawable(info.loadIcon(packageManager))
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                }
+                appView.addView(icon, LinearLayout.LayoutParams(dp(47), dp(47)))
+                appView.addView(text(info.loadLabel(packageManager).toString(), 9f, white, true).apply {
+                    gravity = Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp(2), dp(6), dp(2), 0)
+                })
+                row.addView(appView, LinearLayout.LayoutParams(0, dp(105), 1f).apply {
+                    leftMargin = dp(4); rightMargin = dp(4); bottomMargin = dp(8)
+                })
+            }
+            repeat(cols - rowApps.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(105), 1f)) }
+            grid.addView(row)
+        }
+        if (apps.isEmpty()) grid.addView(text("Aucune application détectée.", 12f, muted))
+        scroll.addView(grid)
+        content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
     private fun actionButton(title: String, accent: Int, action: () -> Unit) = TextView(this).apply {
