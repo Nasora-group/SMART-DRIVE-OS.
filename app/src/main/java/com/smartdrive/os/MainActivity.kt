@@ -5,6 +5,10 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
@@ -50,6 +54,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         override fun onLocationChanged(location: Location) {
             val kmh = if (location.hasSpeed()) (location.speed * 3.6f).toInt().coerceAtLeast(0) else 0
             if (::speedValue.isInitialized) speedValue.text = kmh.toString()
+            drivingScene?.setSpeed(kmh.toFloat())
             if (kmh > maxSpeed) maxSpeed = kmh
             if (::maxValue.isInitialized) maxValue.text = maxSpeed.toString() + " km/h"
             if (::gpsStatus.isInitialized) gpsStatus.text =
@@ -69,6 +74,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         }
         override fun onProviderDisabled(provider: String) {
             if (::speedValue.isInitialized) speedValue.text = "--"
+            drivingScene?.setSpeed(0f)
             if (::gpsStatus.isInitialized) gpsStatus.text = "GPS DÉSACTIVÉ"
         }
     }
@@ -107,6 +113,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         }
 
     private var appMenuVisible = false
+    private var drivingScene: DrivingSceneView? = null
 
     private fun render() {
         val root = LinearLayout(this).apply {
@@ -181,77 +188,205 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
 
     private fun renderCockpit(content: LinearLayout) {
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+        val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val speedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = panel(Color.rgb(92, 76, 190), Color.rgb(31, 29, 91), 22)
+            background = panel(Color.rgb(20, 43, 78), Color.rgb(7, 17, 34), 20)
+            setPadding(dp(10), dp(12), dp(10), dp(10))
         }
-        speedCard.addView(text("VITESSE GPS", 10f, Color.rgb(221, 218, 255), true))
-        val speedRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        speedValue = text("--", 76f, white, true).apply { gravity = Gravity.CENTER }
-        speedRow.addView(speedValue)
-        speedRow.addView(text(" km/h", 15f, Color.rgb(224, 220, 255), true).apply { setPadding(dp(5), 0, 0, dp(12)) })
-        speedCard.addView(speedRow, LinearLayout.LayoutParams(-1, dp(112)))
-        gpsStatus = text("EN ATTENTE DU GPS", 9f, green, true).apply { gravity = Gravity.CENTER }
+        speedCard.addView(text("VITESSE GPS", 10f, Color.rgb(177, 221, 255), true).apply { gravity = Gravity.CENTER })
+        speedValue = text("--", 54f, white, true).apply { gravity = Gravity.CENTER }
+        speedCard.addView(speedValue)
+        speedCard.addView(text("km/h", 12f, blue, true).apply { gravity = Gravity.CENTER })
+        gpsStatus = text("EN ATTENTE DU GPS", 8f, green, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(7), 0, 0) }
         speedCard.addView(gpsStatus)
-        speedCard.addView(View(this).apply { setBackgroundColor(Color.rgb(135, 121, 220)) },
-            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(13); bottomMargin = dp(10) })
-        val stats = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        val tripCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        tripCol.addView(text("TRAJET", 8f, Color.rgb(209, 203, 245), true))
-        tripValue = text("0.0 km", 17f, white, true).apply { setPadding(0, dp(4), 0, 0) }
-        tripCol.addView(tripValue)
-        val maxCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        maxCol.addView(text("MAX", 8f, Color.rgb(209, 203, 245), true))
-        maxValue = text("0 km/h", 17f, white, true).apply { setPadding(0, dp(4), 0, 0) }
-        maxCol.addView(maxValue)
-        stats.addView(tripCol, LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(maxCol, LinearLayout.LayoutParams(0, -2, 1f))
-        speedCard.addView(stats)
-        compassValue = text("BOUSSOLE  --°", 10f, Color.rgb(184, 222, 255), true).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0) }
-        speedCard.addView(compassValue)
-        val nav = actionButton("⌖  LANCER LA NAVIGATION", Color.rgb(95, 190, 255)) { openApp("com.google.android.apps.maps") }
-        speedCard.addView(nav, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(12) })
-        body.addView(speedCard, LinearLayout.LayoutParams(0, -1, 1.0f).apply { rightMargin = dp(10) })
+        left.addView(speedCard, LinearLayout.LayoutParams(-1, 0, 1f))
+        val distanceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel(Color.rgb(18, 35, 61), Color.rgb(8, 16, 30), 16)
+            setPadding(dp(8), dp(9), dp(8), dp(9))
+        }
+        distanceCard.addView(text("DISTANCE PARCOURUE", 8f, muted, true))
+        tripValue = text("0.0 km", 22f, white, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) }
+        distanceCard.addView(tripValue)
+        distanceCard.addView(text("GPS  •  TRAJET EN COURS", 7f, green, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) })
+        left.addView(distanceCard, LinearLayout.LayoutParams(-1, dp(95)).apply { topMargin = dp(8) })
+        body.addView(left, LinearLayout.LayoutParams(0, -1, 0.82f).apply { rightMargin = dp(8) })
+
+        val center = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel(Color.rgb(12, 31, 59), Color.rgb(4, 11, 24), 20)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        drivingScene = DrivingSceneView(this).apply { setSpeed(0f) }
+        center.addView(drivingScene, LinearLayout.LayoutParams(-1, 0, 1f))
+        center.addView(text("HYUNDAI ELANTRA", 9f, Color.rgb(169, 213, 255), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(6))
+        })
+        body.addView(center, LinearLayout.LayoutParams(0, -1, 1.45f).apply { rightMargin = dp(8) })
 
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val clockCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = panel(Color.rgb(119, 105, 226), Color.rgb(66, 56, 155), 19)
+            background = panel(Color.rgb(24, 54, 91), Color.rgb(8, 20, 39), 18)
         }
         clockCard.addView(TextClock(this).apply {
-            format24Hour = "HH:mm"; format12Hour = "hh:mm"; textSize = 38f
+            format24Hour = "HH:mm"; format12Hour = "hh:mm"; textSize = 36f
             setTextColor(white); gravity = Gravity.CENTER
         })
-        clockCard.addView(text("BON VOYAGE  •  RESTEZ CONCENTRÉ", 9f, Color.rgb(235, 231, 255), true).apply { gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) })
+        clockCard.addView(TextClock(this).apply {
+            format24Hour = "EEE dd MMM yyyy"; format12Hour = "EEE dd MMM yyyy"
+            textSize = 10f; setTextColor(Color.rgb(173, 207, 237)); gravity = Gravity.CENTER
+        })
         right.addView(clockCard, LinearLayout.LayoutParams(-1, dp(105)))
         val media = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = panel(Color.rgb(43, 49, 112), Color.rgb(18, 26, 65), 18)
-            setPadding(dp(13), dp(9), dp(13), dp(8))
+            background = panel(Color.rgb(18, 39, 69), Color.rgb(6, 16, 32), 18)
+            setPadding(dp(10), dp(10), dp(10), dp(8))
         }
-        media.addView(text("♫  LECTEUR MULTIMÉDIA", 10f, Color.rgb(214, 211, 255), true))
-        media.addView(text("Écoutez votre musique", 14f, white, true).apply { setPadding(0, dp(7), 0, dp(6)) })
+        media.addView(text("♫  AUDIO", 10f, Color.rgb(162, 215, 255), true))
+        media.addView(text("Aucune lecture en cours", 12f, white, true).apply { setPadding(0, dp(12), 0, dp(10)) })
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER }
         controls.addView(mediaButton("◀◀") { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) })
         controls.addView(mediaButton("▶ / ❚❚") { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) })
         controls.addView(mediaButton("▶▶") { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) })
         media.addView(controls)
-        right.addView(media, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(9) })
-        val quick = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        quick.addView(quickApp("WAZE", "➤", Color.rgb(64, 220, 203)) { openApp("com.waze") })
-        quick.addView(quickApp("MUSIQUE", "♫", green) { openMusic() })
-        quick.addView(quickApp("TÉLÉPHONE", "☎", Color.rgb(111, 205, 255)) { openDialer() })
-        right.addView(quick, LinearLayout.LayoutParams(-1, dp(67)).apply { topMargin = dp(9) })
+        right.addView(media, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
         body.addView(right, LinearLayout.LayoutParams(0, -1, 1.0f))
         content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-        val footer = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(3), dp(7), dp(3), 0) }
-        status = text("SMART DRIVE OS  •  PRÊT À ROULER", 8f, green, true)
-        footer.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-        footer.addView(text("GPS  •  AUDIO  •  BLUETOOTH", 8f, Color.rgb(183, 180, 220), true))
+
+        val menu = actionButton("▦   MENU APPLICATIONS", Color.rgb(0, 195, 255)) {
+            appMenuVisible = true
+            render()
+        }
+        content.addView(menu, LinearLayout.LayoutParams(dp(230), dp(43)).apply {
+            gravity = Gravity.CENTER
+            topMargin = dp(8)
+        })
+        val footer = text("SMART DRIVE OS  •  GPS  •  AUDIO", 8f, green, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(5), 0, 0) }
         content.addView(footer)
+    }
+
+    private class DrivingSceneView(context: android.content.Context) : View(context) {
+        private val roadPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(0, 190, 255)
+            strokeWidth = 4f
+            style = Paint.Style.STROKE
+            setShadowLayer(10f, 0f, 0f, Color.rgb(0, 150, 255))
+        }
+        private val carPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var speed = 0f
+        private var phase = 0f
+        private var lastFrame = 0L
+
+        fun setSpeed(value: Float) {
+            speed = value.coerceAtLeast(0f)
+            if (speed <= 0.5f) {
+                phase = phase % 1f
+                invalidate()
+            } else if (!isAttachedToWindow) invalidate() else invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            if (w <= 0f || h <= 0f) return
+            val now = System.currentTimeMillis()
+            val dt = if (lastFrame == 0L) 0f else ((now - lastFrame).coerceAtMost(50L) / 1000f)
+            lastFrame = now
+
+            canvas.drawColor(Color.rgb(5, 13, 27))
+            val horizon = h * 0.48f
+            val sky = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.LinearGradient(0f, 0f, 0f, horizon,
+                    Color.rgb(12, 42, 82), Color.rgb(5, 13, 28), android.graphics.Shader.TileMode.CLAMP)
+            }
+            canvas.drawRect(0f, 0f, w, horizon, sky)
+
+            val road = Path().apply {
+                moveTo(w * 0.36f, horizon)
+                lineTo(w * 0.64f, horizon)
+                lineTo(w * 1.08f, h)
+                lineTo(-w * 0.08f, h)
+                close()
+            }
+            roadPaint.color = Color.rgb(12, 25, 42)
+            canvas.drawPath(road, roadPaint)
+
+            val horizonGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(0, 143, 255)
+                strokeWidth = 2f
+                setShadowLayer(12f, 0f, 0f, Color.BLUE)
+            }
+            canvas.drawLine(0f, horizon, w, horizon, horizonGlow)
+
+            val motion = if (speed > 0.5f) (speed / 110f).coerceIn(0.06f, 1.8f) else 0f
+            phase = (phase + dt * motion * 1.8f) % 1f
+            for (i in 0..5) {
+                val t = ((i / 6f) + phase) % 1f
+                val y = horizon + (h - horizon) * t * t
+                val half = w * (0.018f + 0.31f * t)
+                val dashWidth = w * (0.006f + 0.018f * t)
+                val dashHeight = h * (0.012f + 0.07f * t)
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.rgb(0, 170, 255)
+                    setShadowLayer(8f, 0f, 0f, Color.BLUE)
+                }
+                canvas.drawRoundRect(w / 2f - dashWidth / 2f, y, w / 2f + dashWidth / 2f, y + dashHeight, 8f, 8f, p)
+                canvas.drawLine(w / 2f - half, y, w / 2f - half - dashWidth, y + dashHeight, linePaint)
+                canvas.drawLine(w / 2f + half, y, w / 2f + half + dashWidth, y + dashHeight, linePaint)
+            }
+
+            // Stylized front view of the Elantra; gentle body motion follows vehicle speed.
+            val bob = if (speed > 0.5f) kotlin.math.sin(now / 85.0).toFloat() * (speed / 110f).coerceAtMost(1f) * h * 0.006f else 0f
+            val cx = w / 2f
+            val carY = h * 0.69f + bob
+            val carW = w * 0.47f
+            val carH = h * 0.25f
+            val bodyPath = Path().apply {
+                moveTo(cx - carW * 0.48f, carY + carH * 0.76f)
+                lineTo(cx - carW * 0.39f, carY + carH * 0.28f)
+                quadTo(cx - carW * 0.31f, carY, cx - carW * 0.12f, carY - carH * 0.04f)
+                lineTo(cx + carW * 0.12f, carY - carH * 0.04f)
+                quadTo(cx + carW * 0.31f, carY, cx + carW * 0.39f, carY + carH * 0.28f)
+                lineTo(cx + carW * 0.48f, carY + carH * 0.76f)
+                quadTo(cx, carY + carH, cx - carW * 0.48f, carY + carH * 0.76f)
+                close()
+            }
+            carPaint.shader = android.graphics.LinearGradient(0f, carY, 0f, carY + carH,
+                Color.rgb(220, 237, 250), Color.rgb(49, 86, 123), android.graphics.Shader.TileMode.CLAMP)
+            carPaint.setShadowLayer(12f, 0f, 5f, Color.rgb(0, 120, 255))
+            canvas.drawPath(bodyPath, carPaint)
+            carPaint.shader = null
+            carPaint.clearShadowLayer()
+            carPaint.color = Color.rgb(15, 31, 49)
+            val windshield = Path().apply {
+                moveTo(cx - carW * 0.29f, carY + carH * 0.29f)
+                quadTo(cx - carW * 0.20f, carY + carH * 0.08f, cx, carY + carH * 0.08f)
+                quadTo(cx + carW * 0.20f, carY + carH * 0.08f, cx + carW * 0.29f, carY + carH * 0.29f)
+                lineTo(cx + carW * 0.33f, carY + carH * 0.55f)
+                lineTo(cx - carW * 0.33f, carY + carH * 0.55f)
+                close()
+            }
+            canvas.drawPath(windshield, carPaint)
+            carPaint.color = Color.rgb(0, 190, 255)
+            carPaint.setShadowLayer(8f, 0f, 0f, Color.BLUE)
+            canvas.drawRoundRect(RectF(cx - carW * 0.43f, carY + carH * 0.58f, cx - carW * 0.28f, carY + carH * 0.68f), 6f, 6f, carPaint)
+            canvas.drawRoundRect(RectF(cx + carW * 0.28f, carY + carH * 0.58f, cx + carW * 0.43f, carY + carH * 0.68f), 6f, 6f, carPaint)
+            carPaint.clearShadowLayer()
+            carPaint.color = Color.rgb(235, 244, 255)
+            canvas.drawRoundRect(RectF(cx - carW * 0.08f, carY + carH * 0.67f, cx + carW * 0.08f, carY + carH * 0.72f), 5f, 5f, carPaint)
+
+            if (speed > 0.5f && isAttachedToWindow) postInvalidateDelayed(33L)
+        }
     }
 
     private fun quickApp(label: String, glyph: String, accent: Int, action: () -> Unit) = TextView(this).apply {
