@@ -279,6 +279,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
 
     private class MapPreviewView(context: android.content.Context) : View(context) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private fun px(value: Int): Float = value * resources.displayMetrics.density
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val w = width.toFloat(); val h = height.toFloat()
@@ -286,10 +287,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             // Dim street grid and dark map blocks.
             p.color = Color.rgb(15, 28, 57); p.style = Paint.Style.FILL
             for (i in 0..5) for (j in 0..3) {
-                val x = i * w / 5f + dp(3); val y = j * h / 4f + dp(3)
+                val x = i * w / 5f + px(3); val y = j * h / 4f + px(3)
                 canvas.drawRoundRect(RectF(x, y, x + w / 7f, y + h / 7f), 5f, 5f, p)
             }
-            p.color = Color.rgb(35, 52, 86); p.strokeWidth = dp(2).toFloat(); p.style = Paint.Style.STROKE
+            p.color = Color.rgb(35, 52, 86); p.strokeWidth = px(2); p.style = Paint.Style.STROKE
             for (i in 1..4) canvas.drawLine(i * w / 5f, 0f, i * w / 5f + w * .08f, h, p)
             for (i in 1..3) canvas.drawLine(0f, i * h / 4f, w, i * h / 4f + h * .08f, p)
             val route = Path().apply {
@@ -297,16 +298,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                 cubicTo(w * .28f, h * .72f, w * .18f, h * .35f, w * .49f, h * .42f)
                 cubicTo(w * .68f, h * .47f, w * .62f, h * .18f, w * .91f, h * .13f)
             }
-            p.color = Color.rgb(0, 194, 255); p.strokeWidth = dp(4).toFloat(); p.style = Paint.Style.STROKE
-            p.setShadowLayer(dp(7).toFloat(), 0f, 0f, Color.rgb(0, 128, 255))
+            p.color = Color.rgb(0, 194, 255); p.strokeWidth = px(4); p.style = Paint.Style.STROKE
+            p.setShadowLayer(px(7), 0f, 0f, Color.rgb(0, 128, 255))
             canvas.drawPath(route, p); p.clearShadowLayer()
             p.style = Paint.Style.FILL; p.color = Color.WHITE
-            canvas.drawCircle(w * .49f, h * .42f, dp(8).toFloat(), p)
+            canvas.drawCircle(w * .49f, h * .42f, px(8), p)
             p.color = Color.rgb(0, 174, 255)
-            canvas.drawCircle(w * .49f, h * .42f, dp(5).toFloat(), p)
+            canvas.drawCircle(w * .49f, h * .42f, px(5), p)
             p.color = Color.rgb(70, 231, 172)
-            canvas.drawCircle(w * .18f, h * .62f, dp(4).toFloat(), p)
-            canvas.drawCircle(w * .82f, h * .25f, dp(4).toFloat(), p)
+            canvas.drawCircle(w * .18f, h * .62f, px(4), p)
+            canvas.drawCircle(w * .82f, h * .25f, px(4), p)
         }
     }
 
