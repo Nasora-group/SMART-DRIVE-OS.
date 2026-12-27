@@ -32,11 +32,11 @@ import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListener {
-    private val bg = Color.rgb(4, 8, 15)
+    private val bg = Color.rgb(5, 7, 18)
     private val white = Color.rgb(244, 249, 255)
-    private val muted = Color.rgb(145, 165, 187)
-    private val blue = Color.rgb(0, 195, 255)
-    private val green = Color.rgb(76, 224, 170)
+    private val muted = Color.rgb(164, 174, 198)
+    private val blue = Color.rgb(0, 205, 255)
+    private val green = Color.rgb(66, 225, 166)
     private var tts: TextToSpeech? = null
     private lateinit var status: TextView
     private lateinit var speedValue: TextView
@@ -100,7 +100,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
     private fun panel(a: Int = Color.rgb(17, 27, 41), b: Int = Color.rgb(9, 16, 27), radius: Int = 16) =
         GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a, b)).apply {
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1), Color.rgb(34, 57, 78))
+            setStroke(dp(1), Color.rgb(87, 67, 139))
         }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
@@ -120,7 +120,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(10), dp(8), dp(10), dp(8))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(20, 13, 48), Color.rgb(8, 12, 31), Color.rgb(3, 7, 18)))
+                intArrayOf(Color.rgb(31, 13, 47), Color.rgb(9, 14, 34), Color.rgb(3, 7, 18)))
         }
         val sidebar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -131,7 +131,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         val mark = text("S", 25f, white, true).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(106, 92, 255), Color.rgb(25, 177, 255))).apply { cornerRadius = dp(13).toFloat() }
+                intArrayOf(Color.rgb(186, 72, 255), Color.rgb(25, 190, 255))).apply { cornerRadius = dp(13).toFloat() }
         }
         sidebar.addView(mark, LinearLayout.LayoutParams(dp(43), dp(43)))
         sidebar.addView(sideButton("⌂", "ACCUEIL") { appMenuVisible = false; render() })
@@ -148,7 +148,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(text("SMART DRIVE", 17f, white, true))
-        brand.addView(text(if (appMenuVisible) "CENTRE D’APPLICATIONS" else "HYUNDAI ELANTRA  •  COCKPIT", 9f, Color.rgb(190, 183, 255), true).apply { setPadding(0, dp(3), 0, 0) })
+        brand.addView(text(if (appMenuVisible) "CENTRE D’APPLICATIONS" else "HYUNDAI ELANTRA  •  COCKPIT", 9f, Color.rgb(237, 164, 255), true).apply { setPadding(0, dp(3), 0, 0) })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(text("● CONNECTÉ", 9f, green, true).apply {
             background = panel(Color.rgb(20, 64, 62), Color.rgb(9, 31, 39), 18)
@@ -163,7 +163,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             setPadding(dp(16), 0, dp(5), 0)
         })
         content.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
-        content.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 61, 116)) },
+        content.addView(View(this).apply { setBackgroundColor(Color.rgb(151, 65, 176)) },
             LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(5); bottomMargin = dp(10) })
 
         if (appMenuVisible) {
@@ -193,10 +193,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         val speedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = panel(Color.rgb(20, 43, 78), Color.rgb(7, 17, 34), 20)
+            background = panel(Color.rgb(38, 34, 91), Color.rgb(8, 17, 38), 20)
             setPadding(dp(10), dp(12), dp(10), dp(10))
         }
-        speedCard.addView(text("VITESSE GPS", 10f, Color.rgb(177, 221, 255), true).apply { gravity = Gravity.CENTER })
+        speedCard.addView(text("VITESSE GPS", 10f, Color.rgb(189, 183, 255), true).apply { gravity = Gravity.CENTER })
         speedValue = text("--", 54f, white, true).apply { gravity = Gravity.CENTER }
         speedCard.addView(speedValue)
         speedCard.addView(text("km/h", 12f, blue, true).apply { gravity = Gravity.CENTER })
@@ -206,7 +206,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         val distanceCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = panel(Color.rgb(18, 35, 61), Color.rgb(8, 16, 30), 16)
+            background = panel(Color.rgb(31, 30, 69), Color.rgb(8, 16, 30), 16)
             setPadding(dp(8), dp(9), dp(8), dp(9))
         }
         distanceCard.addView(text("DISTANCE PARCOURUE", 8f, muted, true))
@@ -219,12 +219,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         val center = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = panel(Color.rgb(12, 31, 59), Color.rgb(4, 11, 24), 20)
+            background = panel(Color.rgb(36, 22, 67), Color.rgb(4, 11, 24), 20)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         drivingScene = DrivingSceneView(this).apply { setSpeed(0f) }
         center.addView(drivingScene, LinearLayout.LayoutParams(-1, 0, 1f))
-        center.addView(text("HYUNDAI ELANTRA", 9f, Color.rgb(169, 213, 255), true).apply {
+        center.addView(text("HYUNDAI ELANTRA", 9f, Color.rgb(221, 181, 255), true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(4), 0, dp(6))
         })
@@ -234,7 +234,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         val clockCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = panel(Color.rgb(24, 54, 91), Color.rgb(8, 20, 39), 18)
+            background = panel(Color.rgb(74, 31, 89), Color.rgb(14, 17, 42), 18)
         }
         clockCard.addView(TextClock(this).apply {
             format24Hour = "HH:mm"; format12Hour = "hh:mm"; textSize = 36f
@@ -247,10 +247,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         right.addView(clockCard, LinearLayout.LayoutParams(-1, dp(105)))
         val media = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = panel(Color.rgb(18, 39, 69), Color.rgb(6, 16, 32), 18)
+            background = panel(Color.rgb(50, 27, 76), Color.rgb(6, 16, 32), 18)
             setPadding(dp(10), dp(10), dp(10), dp(8))
         }
-        media.addView(text("♫  AUDIO", 10f, Color.rgb(162, 215, 255), true))
+        media.addView(text("♫  AUDIO", 10f, Color.rgb(255, 160, 225), true))
         media.addView(text("Aucune lecture en cours", 12f, white, true).apply { setPadding(0, dp(12), 0, dp(10)) })
         val controls = LinearLayout(this).apply { gravity = Gravity.CENTER }
         controls.addView(mediaButton("◀◀") { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) })
@@ -276,7 +276,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
     private class DrivingSceneView(context: android.content.Context) : View(context) {
         private val roadPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(0, 190, 255)
+            color = Color.rgb(0, 205, 255)
             strokeWidth = 4f
             style = Paint.Style.STROKE
             setShadowLayer(10f, 0f, 0f, Color.rgb(0, 150, 255))
@@ -307,7 +307,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             val horizon = h * 0.48f
             val sky = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = android.graphics.LinearGradient(0f, 0f, 0f, horizon,
-                    Color.rgb(12, 42, 82), Color.rgb(5, 13, 28), android.graphics.Shader.TileMode.CLAMP)
+                    Color.rgb(55, 26, 91), Color.rgb(5, 13, 28), android.graphics.Shader.TileMode.CLAMP)
             }
             canvas.drawRect(0f, 0f, w, horizon, sky)
 
@@ -318,11 +318,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                 lineTo(-w * 0.08f, h)
                 close()
             }
-            roadPaint.color = Color.rgb(12, 25, 42)
+            roadPaint.color = Color.rgb(17, 22, 42)
             canvas.drawPath(road, roadPaint)
 
             val horizonGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(0, 143, 255)
+                color = Color.rgb(188, 67, 255)
                 strokeWidth = 2f
                 setShadowLayer(12f, 0f, 0f, Color.BLUE)
             }
@@ -337,8 +337,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                 val dashWidth = w * (0.006f + 0.018f * t)
                 val dashHeight = h * (0.012f + 0.07f * t)
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.rgb(0, 170, 255)
-                    setShadowLayer(8f, 0f, 0f, Color.BLUE)
+                    color = if (i % 2 == 0) Color.rgb(0, 205, 255) else Color.rgb(211, 75, 255)
+                    setShadowLayer(8f, 0f, 0f, Color.rgb(137, 57, 255))
                 }
                 canvas.drawRoundRect(w / 2f - dashWidth / 2f, y, w / 2f + dashWidth / 2f, y + dashHeight, 8f, 8f, p)
                 canvas.drawLine(w / 2f - half, y, w / 2f - half - dashWidth, y + dashHeight, linePaint)
@@ -363,7 +363,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             }
             carPaint.shader = android.graphics.LinearGradient(0f, carY, 0f, carY + carH,
                 Color.rgb(220, 237, 250), Color.rgb(49, 86, 123), android.graphics.Shader.TileMode.CLAMP)
-            carPaint.setShadowLayer(12f, 0f, 5f, Color.rgb(0, 120, 255))
+            carPaint.setShadowLayer(12f, 0f, 5f, Color.rgb(174, 75, 255))
             canvas.drawPath(bodyPath, carPaint)
             carPaint.shader = null
             carPaint.clearShadowLayer()
@@ -377,7 +377,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                 close()
             }
             canvas.drawPath(windshield, carPaint)
-            carPaint.color = Color.rgb(0, 190, 255)
+            carPaint.color = Color.rgb(255, 87, 190)
             carPaint.setShadowLayer(8f, 0f, 0f, Color.BLUE)
             canvas.drawRoundRect(RectF(cx - carW * 0.43f, carY + carH * 0.58f, cx - carW * 0.28f, carY + carH * 0.68f), 6f, 6f, carPaint)
             canvas.drawRoundRect(RectF(cx + carW * 0.28f, carY + carH * 0.58f, cx + carW * 0.43f, carY + carH * 0.68f), 6f, 6f, carPaint)
@@ -416,7 +416,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                 val appView = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    background = panel(Color.rgb(47, 42, 111), Color.rgb(19, 25, 62), 17)
+                    background = panel(Color.rgb(85, 39, 116), Color.rgb(19, 25, 62), 17)
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
@@ -452,7 +452,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setTextColor(Color.BLACK)
         background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(87, 226, 255), accent)).apply { cornerRadius = dp(10).toFloat() }
+            intArrayOf(Color.rgb(0, 214, 255), Color.rgb(186, 83, 255), accent)).apply { cornerRadius = dp(10).toFloat() }
         isClickable = true
         setOnClickListener { action() }
     }
@@ -473,7 +473,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
             gravity = Gravity.CENTER
             setTextColor(accent)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(35, 59, 79), Color.rgb(13, 25, 39))).apply { cornerRadius = dp(10).toFloat() }
+                intArrayOf(Color.rgb(76, 43, 102), Color.rgb(13, 25, 39))).apply { cornerRadius = dp(10).toFloat() }
         }
         card.addView(glyph, LinearLayout.LayoutParams(dp(40), dp(39)))
         val labels = LinearLayout(this).apply {
