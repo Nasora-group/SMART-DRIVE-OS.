@@ -382,45 +382,50 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
                 canvas.drawLine(w / 2f + half, y, w / 2f + half + dashWidth, y + dashHeight, linePaint)
             }
 
-            // Stylized front view of the Elantra; gentle body motion follows vehicle speed.
+            // Rear-view sedan silhouette, inspired by the Elantra; suspension motion follows GPS speed.
             val bob = if (speed > 0.5f) kotlin.math.sin(now / 85.0).toFloat() * (speed / 110f).coerceAtMost(1f) * h * 0.006f else 0f
             val cx = w / 2f
             val carY = h * 0.69f + bob
-            val carW = w * 0.47f
+            val carW = w * 0.49f
             val carH = h * 0.25f
             val bodyPath = Path().apply {
-                moveTo(cx - carW * 0.48f, carY + carH * 0.76f)
-                lineTo(cx - carW * 0.39f, carY + carH * 0.28f)
-                quadTo(cx - carW * 0.31f, carY, cx - carW * 0.12f, carY - carH * 0.04f)
-                lineTo(cx + carW * 0.12f, carY - carH * 0.04f)
-                quadTo(cx + carW * 0.31f, carY, cx + carW * 0.39f, carY + carH * 0.28f)
-                lineTo(cx + carW * 0.48f, carY + carH * 0.76f)
-                quadTo(cx, carY + carH, cx - carW * 0.48f, carY + carH * 0.76f)
+                moveTo(cx - carW * 0.48f, carY + carH * 0.82f)
+                lineTo(cx - carW * 0.43f, carY + carH * 0.36f)
+                quadTo(cx - carW * 0.39f, carY + carH * 0.16f, cx - carW * 0.24f, carY + carH * 0.10f)
+                lineTo(cx + carW * 0.24f, carY + carH * 0.10f)
+                quadTo(cx + carW * 0.39f, carY + carH * 0.16f, cx + carW * 0.43f, carY + carH * 0.36f)
+                lineTo(cx + carW * 0.48f, carY + carH * 0.82f)
+                quadTo(cx, carY + carH * 1.04f, cx - carW * 0.48f, carY + carH * 0.82f)
                 close()
             }
             carPaint.shader = android.graphics.LinearGradient(0f, carY, 0f, carY + carH,
-                Color.rgb(220, 237, 250), Color.rgb(49, 86, 123), android.graphics.Shader.TileMode.CLAMP)
-            carPaint.setShadowLayer(12f, 0f, 5f, Color.rgb(174, 75, 255))
+                Color.rgb(232, 242, 255), Color.rgb(47, 77, 119), android.graphics.Shader.TileMode.CLAMP)
+            carPaint.setShadowLayer(14f, 0f, 5f, Color.rgb(0, 151, 255))
             canvas.drawPath(bodyPath, carPaint)
             carPaint.shader = null
             carPaint.clearShadowLayer()
-            carPaint.color = Color.rgb(15, 31, 49)
-            val windshield = Path().apply {
-                moveTo(cx - carW * 0.29f, carY + carH * 0.29f)
-                quadTo(cx - carW * 0.20f, carY + carH * 0.08f, cx, carY + carH * 0.08f)
-                quadTo(cx + carW * 0.20f, carY + carH * 0.08f, cx + carW * 0.29f, carY + carH * 0.29f)
-                lineTo(cx + carW * 0.33f, carY + carH * 0.55f)
-                lineTo(cx - carW * 0.33f, carY + carH * 0.55f)
+            carPaint.color = Color.rgb(11, 22, 43)
+            val rearGlass = Path().apply {
+                moveTo(cx - carW * 0.30f, carY + carH * 0.36f)
+                quadTo(cx - carW * 0.25f, carY + carH * 0.18f, cx, carY + carH * 0.17f)
+                quadTo(cx + carW * 0.25f, carY + carH * 0.18f, cx + carW * 0.30f, carY + carH * 0.36f)
+                lineTo(cx + carW * 0.34f, carY + carH * 0.58f)
+                lineTo(cx - carW * 0.34f, carY + carH * 0.58f)
                 close()
             }
-            canvas.drawPath(windshield, carPaint)
-            carPaint.color = Color.rgb(255, 87, 190)
-            carPaint.setShadowLayer(8f, 0f, 0f, Color.BLUE)
-            canvas.drawRoundRect(RectF(cx - carW * 0.43f, carY + carH * 0.58f, cx - carW * 0.28f, carY + carH * 0.68f), 6f, 6f, carPaint)
-            canvas.drawRoundRect(RectF(cx + carW * 0.28f, carY + carH * 0.58f, cx + carW * 0.43f, carY + carH * 0.68f), 6f, 6f, carPaint)
+            canvas.drawPath(rearGlass, carPaint)
+            carPaint.color = Color.rgb(174, 190, 213)
+            carPaint.strokeWidth = 2f
+            carPaint.style = Paint.Style.STROKE
+            canvas.drawLine(cx - carW * 0.39f, carY + carH * 0.65f, cx + carW * 0.39f, carY + carH * 0.65f, carPaint)
+            carPaint.style = Paint.Style.FILL
+            carPaint.color = Color.rgb(255, 58, 91)
+            carPaint.setShadowLayer(11f, 0f, 0f, Color.rgb(255, 30, 80))
+            canvas.drawRoundRect(RectF(cx - carW * 0.43f, carY + carH * 0.70f, cx - carW * 0.25f, carY + carH * 0.82f), 7f, 7f, carPaint)
+            canvas.drawRoundRect(RectF(cx + carW * 0.25f, carY + carH * 0.70f, cx + carW * 0.43f, carY + carH * 0.82f), 7f, 7f, carPaint)
             carPaint.clearShadowLayer()
-            carPaint.color = Color.rgb(235, 244, 255)
-            canvas.drawRoundRect(RectF(cx - carW * 0.08f, carY + carH * 0.67f, cx + carW * 0.08f, carY + carH * 0.72f), 5f, 5f, carPaint)
+            carPaint.color = Color.rgb(205, 221, 239)
+            canvas.drawRoundRect(RectF(cx - carW * 0.10f, carY + carH * 0.78f, cx + carW * 0.10f, carY + carH * 0.84f), 4f, 4f, carPaint)
 
             if (speed > 0.5f && isAttachedToWindow) postInvalidateDelayed(33L)
         }
