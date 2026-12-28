@@ -8,13 +8,18 @@
         <package android:name="com.waze"/>
         <package android:name="com.spotify.music"/>
     </queries>
-    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="SMART DRIVE OS" android:usesCleartextTraffic="true">
-        <activity android:name=".MainActivity" android:screenOrientation="landscape" android:exported="true">
+    <application
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:label="SMART DRIVE OS"
+        android:usesCleartextTraffic="true"
+        android:hardwareAccelerated="true">
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="landscape"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
-                <category android:name="android.intent.category.HOME"/>
-                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true">
