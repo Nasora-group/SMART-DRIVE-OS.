@@ -312,123 +312,131 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, SensorEventListene
     }
 
     private class DrivingSceneView(context: android.content.Context) : View(context) {
-        private val roadPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(0, 205, 255)
-            strokeWidth = 4f
-            style = Paint.Style.STROKE
-            setShadowLayer(10f, 0f, 0f, Color.rgb(0, 150, 255))
-        }
-        private val carPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private var speed = 0f
         private var phase = 0f
         private var lastFrame = 0L
-
-        fun setSpeed(value: Float) {
-            speed = value.coerceAtLeast(0f)
-            if (speed <= 0.5f) {
-                phase = phase % 1f
-                invalidate()
-            } else if (!isAttachedToWindow) invalidate() else invalidate()
+        private fun color(c: Int) { p.color = c; p.shader = null; p.style = Paint.Style.FILL; p.clearShadowLayer() }
+        private fun line(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, col: Int, sw: Float) {
+            color(col); p.style = Paint.Style.STROKE; p.strokeWidth = sw; p.strokeCap = Paint.Cap.ROUND; c.drawLine(x1,y1,x2,y2,p); p.style = Paint.Style.FILL
         }
-
+        fun setSpeed(value: Float) { speed = value.coerceAtLeast(0f); invalidate() }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
+            val w = width.toFloat(); val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
             val now = System.currentTimeMillis()
-            val dt = if (lastFrame == 0L) 0f else ((now - lastFrame).coerceAtMost(50L) / 1000f)
+            val dt = if (lastFrame == 0L) 0f else ((now-lastFrame).coerceAtMost(50L)/1000f)
             lastFrame = now
-
-            canvas.drawColor(Color.rgb(5, 13, 27))
-            val horizon = h * 0.48f
-            val sky = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.LinearGradient(0f, 0f, 0f, horizon,
-                    Color.rgb(55, 26, 91), Color.rgb(5, 13, 28), android.graphics.Shader.TileMode.CLAMP)
+            val d = resources.displayMetrics.density
+            fun dp(v: Float) = v*d
+            canvas.drawColor(Color.rgb(5,11,24))
+            val horizon = h*.43f
+            p.shader = android.graphics.LinearGradient(0f,0f,0f,horizon,Color.rgb(30,37,75),Color.rgb(7,13,28),android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawRect(0f,0f,w,horizon,p); p.shader=null
+            // Distant city silhouette and subtle atmospheric lighting.
+            color(Color.rgb(15,25,49))
+            val skyline = Path().apply {
+                moveTo(0f,horizon); lineTo(0f,horizon*.67f); lineTo(w*.08f,horizon*.67f); lineTo(w*.08f,horizon*.52f)
+                lineTo(w*.16f,horizon*.52f); lineTo(w*.16f,horizon*.72f); lineTo(w*.25f,horizon*.72f)
+                lineTo(w*.25f,horizon*.58f); lineTo(w*.34f,horizon*.58f); lineTo(w*.34f,horizon*.76f)
+                lineTo(w*.44f,horizon*.76f); lineTo(w*.44f,horizon*.49f); lineTo(w*.53f,horizon*.49f)
+                lineTo(w*.53f,horizon*.7f); lineTo(w*.64f,horizon*.7f); lineTo(w*.64f,horizon*.56f)
+                lineTo(w*.73f,horizon*.56f); lineTo(w*.73f,horizon*.73f); lineTo(w*.83f,horizon*.73f)
+                lineTo(w*.83f,horizon*.61f); lineTo(w*.93f,horizon*.61f); lineTo(w*.93f,horizon*.69f)
+                lineTo(w,horizon*.69f); lineTo(w,horizon); close()
             }
-            canvas.drawRect(0f, 0f, w, horizon, sky)
-
-            val road = Path().apply {
-                moveTo(w * 0.36f, horizon)
-                lineTo(w * 0.64f, horizon)
-                lineTo(w * 1.08f, h)
-                lineTo(-w * 0.08f, h)
-                close()
+            canvas.drawPath(skyline,p)
+            for(i in 0..18) {
+                val x=(i+.5f)*w/19f
+                color(if(i%3==0) Color.rgb(86,111,155) else Color.rgb(42,68,105))
+                canvas.drawRect(x,horizon*.67f,x+dp(1.5f),horizon*.70f,p)
             }
-            roadPaint.color = Color.rgb(17, 22, 42)
-            canvas.drawPath(road, roadPaint)
-
-            val horizonGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(188, 67, 255)
-                strokeWidth = 2f
-                setShadowLayer(12f, 0f, 0f, Color.BLUE)
+            // Perspective road with restrained cyan and violet edge lighting.
+            val road=Path().apply { moveTo(w*.37f,horizon); lineTo(w*.63f,horizon); lineTo(w*1.1f,h); lineTo(-w*.1f,h); close() }
+            color(Color.rgb(14,20,35)); canvas.drawPath(road,p)
+            line(canvas,0f,horizon,w,horizon,Color.rgb(86,79,143),dp(1.2f))
+            val motion=if(speed>.5f)(speed/105f).coerceIn(.05f,1.65f) else 0f
+            phase=(phase+dt*motion*1.5f)%1f
+            for(i in 0..5) {
+                val t=((i/6f)+phase)%1f
+                val y=horizon+(h-horizon)*t*t
+                val dashW=w*(.004f+.012f*t)
+                val dashH=h*(.012f+.045f*t)
+                color(if(i%2==0)Color.rgb(0,190,235) else Color.rgb(155,105,232))
+                p.setShadowLayer(dp(5f),0f,0f,p.color)
+                canvas.drawRoundRect(w/2-dashW/2,y,w/2+dashW/2,y+dashH,dp(3f),dp(3f),p)
+                p.clearShadowLayer()
             }
-            canvas.drawLine(0f, horizon, w, horizon, horizonGlow)
-
-            val motion = if (speed > 0.5f) (speed / 110f).coerceIn(0.06f, 1.8f) else 0f
-            phase = (phase + dt * motion * 1.8f) % 1f
-            for (i in 0..5) {
-                val t = ((i / 6f) + phase) % 1f
-                val y = horizon + (h - horizon) * t * t
-                val half = w * (0.018f + 0.31f * t)
-                val dashWidth = w * (0.006f + 0.018f * t)
-                val dashHeight = h * (0.012f + 0.07f * t)
-                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (i % 2 == 0) Color.rgb(0, 205, 255) else Color.rgb(211, 75, 255)
-                    setShadowLayer(8f, 0f, 0f, Color.rgb(137, 57, 255))
-                }
-                canvas.drawRoundRect(w / 2f - dashWidth / 2f, y, w / 2f + dashWidth / 2f, y + dashHeight, 8f, 8f, p)
-                canvas.drawLine(w / 2f - half, y, w / 2f - half - dashWidth, y + dashHeight, linePaint)
-                canvas.drawLine(w / 2f + half, y, w / 2f + half + dashWidth, y + dashHeight, linePaint)
+            // Car suspension subtly reacts to motion; body remains still at a stop.
+            val bob=if(speed>.5f)kotlin.math.sin(now/105.0).toFloat()*(speed/120f).coerceAtMost(1f)*dp(2.5f) else 0f
+            val cx=w*.5f
+            val carW=w*.72f
+            val carH=h*.43f
+            val top=h*.49f+bob
+            val bottom=top+carH
+            // Ground shadow.
+            color(Color.argb(145,0,0,0)); canvas.drawOval(cx-carW*.56f,bottom-dp(4f),cx+carW*.56f,bottom+dp(13f),p)
+            // Tyres, visible just beyond the sculpted rear body.
+            color(Color.rgb(5,8,15))
+            canvas.drawRoundRect(cx-carW*.51f,top+carH*.48f,cx-carW*.39f,bottom-dp(10f),dp(7f),dp(7f),p)
+            canvas.drawRoundRect(cx+carW*.39f,top+carH*.48f,cx+carW*.51f,bottom-dp(10f),dp(7f),dp(7f),p)
+            // Metallic body silhouette with shoulders, sloping rear glass and bumper.
+            val body=Path().apply {
+                moveTo(cx-carW*.49f,top+carH*.91f)
+                lineTo(cx-carW*.47f,top+carH*.40f)
+                quadTo(cx-carW*.45f,top+carH*.25f,cx-carW*.32f,top+carH*.20f)
+                lineTo(cx-carW*.23f,top+carH*.06f)
+                quadTo(cx-carW*.17f,top,cx,top)
+                quadTo(cx+carW*.17f,top,cx+carW*.23f,top+carH*.06f)
+                lineTo(cx+carW*.32f,top+carH*.20f)
+                quadTo(cx+carW*.45f,top+carH*.25f,cx+carW*.47f,top+carH*.40f)
+                lineTo(cx+carW*.49f,top+carH*.91f)
+                quadTo(cx,top+carH*1.05f,cx-carW*.49f,top+carH*.91f); close()
             }
-
-            // Rear-view sedan silhouette, inspired by the Elantra; suspension motion follows GPS speed.
-            val bob = if (speed > 0.5f) kotlin.math.sin(now / 85.0).toFloat() * (speed / 110f).coerceAtMost(1f) * h * 0.006f else 0f
-            val cx = w / 2f
-            val carY = h * 0.69f + bob
-            val carW = w * 0.49f
-            val carH = h * 0.25f
-            val bodyPath = Path().apply {
-                moveTo(cx - carW * 0.48f, carY + carH * 0.82f)
-                lineTo(cx - carW * 0.43f, carY + carH * 0.36f)
-                quadTo(cx - carW * 0.39f, carY + carH * 0.16f, cx - carW * 0.24f, carY + carH * 0.10f)
-                lineTo(cx + carW * 0.24f, carY + carH * 0.10f)
-                quadTo(cx + carW * 0.39f, carY + carH * 0.16f, cx + carW * 0.43f, carY + carH * 0.36f)
-                lineTo(cx + carW * 0.48f, carY + carH * 0.82f)
-                quadTo(cx, carY + carH * 1.04f, cx - carW * 0.48f, carY + carH * 0.82f)
-                close()
+            p.shader=android.graphics.LinearGradient(0f,top,0f,bottom,Color.rgb(238,244,252),Color.rgb(91,111,140),android.graphics.Shader.TileMode.CLAMP)
+            p.setShadowLayer(dp(13f),0f,dp(5f),Color.rgb(0,110,190))
+            canvas.drawPath(body,p); p.shader=null; p.clearShadowLayer()
+            // Upper rear glass and chrome window surround.
+            val glass=Path().apply {
+                moveTo(cx-carW*.29f,top+carH*.25f)
+                quadTo(cx-carW*.22f,top+carH*.10f,cx-carW*.13f,top+carH*.095f)
+                lineTo(cx+carW*.13f,top+carH*.095f)
+                quadTo(cx+carW*.22f,top+carH*.10f,cx+carW*.29f,top+carH*.25f)
+                lineTo(cx+carW*.33f,top+carH*.49f)
+                quadTo(cx,top+carH*.54f,cx-carW*.33f,top+carH*.49f); close()
             }
-            carPaint.shader = android.graphics.LinearGradient(0f, carY, 0f, carY + carH,
-                Color.rgb(232, 242, 255), Color.rgb(47, 77, 119), android.graphics.Shader.TileMode.CLAMP)
-            carPaint.setShadowLayer(14f, 0f, 5f, Color.rgb(0, 151, 255))
-            canvas.drawPath(bodyPath, carPaint)
-            carPaint.shader = null
-            carPaint.clearShadowLayer()
-            carPaint.color = Color.rgb(11, 22, 43)
-            val rearGlass = Path().apply {
-                moveTo(cx - carW * 0.30f, carY + carH * 0.36f)
-                quadTo(cx - carW * 0.25f, carY + carH * 0.18f, cx, carY + carH * 0.17f)
-                quadTo(cx + carW * 0.25f, carY + carH * 0.18f, cx + carW * 0.30f, carY + carH * 0.36f)
-                lineTo(cx + carW * 0.34f, carY + carH * 0.58f)
-                lineTo(cx - carW * 0.34f, carY + carH * 0.58f)
-                close()
+            p.shader=android.graphics.LinearGradient(0f,top+carH*.1f,0f,top+carH*.52f,Color.rgb(24,42,66),Color.rgb(5,13,27),android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawPath(glass,p); p.shader=null
+            p.style=Paint.Style.STROKE; p.strokeWidth=dp(1.6f); p.color=Color.rgb(175,197,220); canvas.drawPath(glass,p); p.style=Paint.Style.FILL
+            // Defroster lines and central high-mounted brake light.
+            for(i in 0..4) {
+                val yy=top+carH*(.31f+i*.035f)
+                line(canvas,cx-carW*.25f,yy,cx+carW*.25f,yy,Color.argb(90,157,184,210),dp(.65f))
             }
-            canvas.drawPath(rearGlass, carPaint)
-            carPaint.color = Color.rgb(174, 190, 213)
-            carPaint.strokeWidth = 2f
-            carPaint.style = Paint.Style.STROKE
-            canvas.drawLine(cx - carW * 0.39f, carY + carH * 0.65f, cx + carW * 0.39f, carY + carH * 0.65f, carPaint)
-            carPaint.style = Paint.Style.FILL
-            carPaint.color = Color.rgb(255, 58, 91)
-            carPaint.setShadowLayer(11f, 0f, 0f, Color.rgb(255, 30, 80))
-            canvas.drawRoundRect(RectF(cx - carW * 0.43f, carY + carH * 0.70f, cx - carW * 0.25f, carY + carH * 0.82f), 7f, 7f, carPaint)
-            canvas.drawRoundRect(RectF(cx + carW * 0.25f, carY + carH * 0.70f, cx + carW * 0.43f, carY + carH * 0.82f), 7f, 7f, carPaint)
-            carPaint.clearShadowLayer()
-            carPaint.color = Color.rgb(205, 221, 239)
-            canvas.drawRoundRect(RectF(cx - carW * 0.10f, carY + carH * 0.78f, cx + carW * 0.10f, carY + carH * 0.84f), 4f, 4f, carPaint)
-
-            if (speed > 0.5f && isAttachedToWindow) postInvalidateDelayed(33L)
+            color(Color.rgb(65,82,105)); canvas.drawRoundRect(cx-carW*.035f,top+carH*.555f,cx+carW*.035f,top+carH*.575f,dp(2f),dp(2f),p)
+            // Trunk deck and fine chrome trim.
+            color(Color.rgb(188,204,222)); canvas.drawRoundRect(cx-carW*.40f,top+carH*.59f,cx+carW*.40f,top+carH*.615f,dp(2f),dp(2f),p)
+            color(Color.rgb(107,127,151)); canvas.drawRoundRect(cx-carW*.13f,top+carH*.62f,cx+carW*.13f,top+carH*.68f,dp(3f),dp(3f),p)
+            // Signature full-width red LED tail lamp, with sculpted outer units.
+            color(Color.rgb(66,15,31))
+            canvas.drawRoundRect(cx-carW*.445f,top+carH*.66f,cx-carW*.18f,top+carH*.84f,dp(7f),dp(7f),p)
+            canvas.drawRoundRect(cx+carW*.18f,top+carH*.66f,cx+carW*.445f,top+carH*.84f,dp(7f),dp(7f),p)
+            color(Color.rgb(255,48,83)); p.setShadowLayer(dp(8f),0f,0f,Color.rgb(255,25,70))
+            canvas.drawRoundRect(cx-carW*.43f,top+carH*.685f,cx-carW*.20f,top+carH*.755f,dp(5f),dp(5f),p)
+            canvas.drawRoundRect(cx+carW*.20f,top+carH*.685f,cx+carW*.43f,top+carH*.755f,dp(5f),dp(5f),p)
+            canvas.drawRoundRect(cx-carW*.18f,top+carH*.705f,cx+carW*.18f,top+carH*.735f,dp(3f),dp(3f),p)
+            p.clearShadowLayer()
+            // Rear bumper, diffuser and exhaust details.
+            color(Color.rgb(62,78,100)); canvas.drawRoundRect(cx-carW*.43f,top+carH*.86f,cx+carW*.43f,top+carH*.965f,dp(8f),dp(8f),p)
+            color(Color.rgb(19,27,42)); canvas.drawRoundRect(cx-carW*.23f,top+carH*.91f,cx+carW*.23f,top+carH*.98f,dp(5f),dp(5f),p)
+            color(Color.rgb(180,196,213))
+            canvas.drawRoundRect(cx-carW*.36f,top+carH*.91f,cx-carW*.29f,top+carH*.945f,dp(4f),dp(4f),p)
+            canvas.drawRoundRect(cx+carW*.29f,top+carH*.91f,cx+carW*.36f,top+carH*.945f,dp(4f),dp(4f),p)
+            // Reflections across the rear quarter panels.
+            line(canvas,cx-carW*.44f,top+carH*.48f,cx-carW*.40f,top+carH*.62f,Color.argb(150,255,255,255),dp(1f))
+            line(canvas,cx+carW*.44f,top+carH*.48f,cx+carW*.40f,top+carH*.62f,Color.argb(150,255,255,255),dp(1f))
+            if(speed>.5f && isAttachedToWindow) postInvalidateDelayed(33L)
         }
     }
 
